@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contador de Exercícios Diários</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Contador de Exercícios Diários</h1>
+        </header>
+
+        <!-- Goal Setting Section -->
+        <section class="goals-section card">
+            <h2>Definir Objetivos Diários</h2>
+            <div class="goals-form">
+                <div class="form-group">
+                    <label for="objetivo-flexoes" class="form-label">Objetivo Flexões</label>
+                    <input type="number" id="objetivo-flexoes" class="form-control" min="1" value="20">
+                </div>
+                <div class="form-group">
+                    <label for="objetivo-agachamentos" class="form-label">Objetivo Agachamentos</label>
+                    <input type="number" id="objetivo-agachamentos" class="form-control" min="1" value="30">
+                </div>
+                <button id="definir-objetivos" class="btn btn--primary">Definir Objetivos</button>
+            </div>
+        </section>
+
+        <!-- Exercises Grid -->
+        <div class="exercises-grid">
+            <!-- Push-ups Section -->
+            <section class="exercise-card card">
+                <div class="exercise-header">
+                    <h3>Flexões</h3>
+                    <div class="exercise-stats">
+                        <div class="counter" id="contador-flexoes">0</div>
+                        <div class="goal-display">
+                            <span>Objetivo: </span>
+                            <span id="objetivo-display-flexoes">20</span>
+                        </div>
+                        <div class="percentage" id="percentagem-flexoes">0%</div>
+                    </div>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progresso-flexoes"></div>
+                </div>
+                
+                <div class="exercise-controls">
+                    <button class="btn btn--secondary btn--small" id="minus-flexoes">-</button>
+                    <button class="btn btn--primary btn--large" id="plus-flexoes">+</button>
+                </div>
+                
+                <div class="congratulations hidden" id="parabens-flexoes">
+                    🎉 Parabéns! Objetivo alcançado! 🎉
+                </div>
+            </section>
+
+            <!-- Squats Section -->
+            <section class="exercise-card card">
+                <div class="exercise-header">
+                    <h3>Agachamentos</h3>
+                    <div class="exercise-stats">
+                        <div class="counter" id="contador-agachamentos">0</div>
+                        <div class="goal-display">
+                            <span>Objetivo: </span>
+                            <span id="objetivo-display-agachamentos">30</span>
+                        </div>
+                        <div class="percentage" id="percentagem-agachamentos">0%</div>
+                    </div>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progresso-agachamentos"></div>
+                </div>
+                
+                <div class="exercise-controls">
+                    <button class="btn btn--secondary btn--small" id="minus-agachamentos">-</button>
+                    <button class="btn btn--primary btn--large" id="plus-agachamentos">+</button>
+                </div>
+                
+                <div class="congratulations hidden" id="parabens-agachamentos">
+                    🎉 Parabéns! Objetivo alcançado! 🎉
+                </div>
+            </section>
+        </div>
+
+        <!-- Reset Section -->
+        <section class="reset-section">
+            <button class="btn btn--danger" id="reset-dia">Reset Dia</button>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

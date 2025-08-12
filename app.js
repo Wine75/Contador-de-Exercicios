@@ -1,11 +1,16 @@
 // Application state
-const app = {
+let app = {
     flexoes: { current: 0, goal: 20 },
     agachamentos: { current: 0, goal: 30 }
 };
 
+// Storage keys
+const STORAGE_KEY = 'contador-exercicios-data';
+const GOALS_KEY = 'contador-exercicios-goals';
+
 // Wait for DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
+    loadDataFromStorage();
     initApp();
 });
 
@@ -15,6 +20,9 @@ function initApp() {
     
     // Initial display update
     updateAllDisplays();
+    
+    // Update goal input fields with loaded values
+    updateGoalInputs();
 }
 
 function setupEventListeners() {
@@ -60,10 +68,70 @@ function setupEventListeners() {
     };
 }
 
+function loadDataFromStorage() {
+    try {
+        // Load today's exercise data
+        const today = getTodayString();
+        const storedData = localStorage.getItem(STORAGE_KEY + '-' + today);
+        
+        if (storedData) {
+            const parsedData = JSON.parse(storedData);
+            app.flexoes.current = parsedData.flexoes || 0;
+            app.agachamentos.current = parsedData.agachamentos || 0;
+        }
+        
+        // Load goals (these persist across days)
+        const storedGoals = localStorage.getItem(GOALS_KEY);
+        if (storedGoals) {
+            const parsedGoals = JSON.parse(storedGoals);
+            app.flexoes.goal = parsedGoals.flexoes || 20;
+            app.agachamentos.goal = parsedGoals.agachamentos || 30;
+        }
+        
+        console.log('Dados carregados:', app);
+    } catch (error) {
+        console.log('Erro ao carregar dados:', error);
+        // Keep default values if loading fails
+    }
+}
+
+function saveDataToStorage() {
+    try {
+        const today = getTodayString();
+        
+        // Save today's exercise counts
+        const exerciseData = {
+            flexoes: app.flexoes.current,
+            agachamentos: app.agachamentos.current,
+            lastUpdated: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEY + '-' + today, JSON.stringify(exerciseData));
+        
+        // Save goals
+        const goalsData = {
+            flexoes: app.flexoes.goal,
+            agachamentos: app.agachamentos.goal
+        };
+        localStorage.setItem(GOALS_KEY, JSON.stringify(goalsData));
+        
+        console.log('Dados guardados:', exerciseData);
+    } catch (error) {
+        console.log('Erro ao guardar dados:', error);
+    }
+}
+
+function getTodayString() {
+    const today = new Date();
+    return today.getFullYear() + '-' + 
+           String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+           String(today.getDate()).padStart(2, '0');
+}
+
 function incrementCounter(exercise) {
     const wasCompleted = app[exercise].current >= app[exercise].goal;
     app[exercise].current++;
     updateAllDisplays();
+    saveDataToStorage(); // Save after each increment
     
     // Show congratulations if goal just reached
     const isNowCompleted = app[exercise].current >= app[exercise].goal;
@@ -76,6 +144,7 @@ function decrementCounter(exercise) {
     if (app[exercise].current > 0) {
         app[exercise].current--;
         updateAllDisplays();
+        saveDataToStorage(); // Save after each decrement
         hideCongratulations(exercise);
     }
 }
@@ -93,6 +162,10 @@ function setNewGoals() {
     }
     
     updateAllDisplays();
+    saveDataToStorage(); // Save new goals
+    
+    // Show success message
+    showTemporaryMessage('Objetivos atualizados com sucesso!', 'success');
     
     // Hide congratulations if goals changed and no longer met
     if (app.flexoes.current < app.flexoes.goal) {
@@ -103,13 +176,50 @@ function setNewGoals() {
     }
 }
 
+function updateGoalInputs() {
+    document.getElementById('objetivo-flexoes').value = app.flexoes.goal;
+    document.getElementById('objetivo-agachamentos').value = app.agachamentos.goal;
+}
+
 function resetCounters() {
-    if (confirm('Tem certeza que quer resetar os contadores do dia?')) {
+    const message = 'Quer resetar apenas os contadores de hoje ou também apagar o histórico guardado?\n\n' +
+                   'Clique OK para resetar apenas hoje\n' +
+                   'Clique Cancelar para manter tudo como está';
+    
+    if (confirm(message)) {
         app.flexoes.current = 0;
         app.agachamentos.current = 0;
         updateAllDisplays();
+        saveDataToStorage(); // Save the reset
         hideCongratulations('flexoes');
         hideCongratulations('agachamentos');
+        
+        showTemporaryMessage('Contadores de hoje resetados!', 'info');
+    }
+}
+
+function clearAllData() {
+    if (confirm('ATENÇÃO: Isto irá apagar TODOS os dados guardados (contadores e objetivos). Tem certeza?')) {
+        // Clear all stored data
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+            if (key.startsWith(STORAGE_KEY) || key === GOALS_KEY) {
+                localStorage.removeItem(key);
+            }
+        });
+        
+        // Reset to default values
+        app = {
+            flexoes: { current: 0, goal: 20 },
+            agachamentos: { current: 0, goal: 30 }
+        };
+        
+        updateAllDisplays();
+        updateGoalInputs();
+        hideCongratulations('flexoes');
+        hideCongratulations('agachamentos');
+        
+        showTemporaryMessage('Todos os dados foram apagados!', 'warning');
     }
 }
 
@@ -168,3 +278,65 @@ function hideCongratulations(exercise) {
         congratsElement.classList.add('hidden');
     }
 }
+
+function showTemporaryMessage(message, type = 'info') {
+    // Create message element
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `temporary-message temporary-message--${type}`;
+    messageDiv.textContent = message;
+    
+    // Add styles
+    messageDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'success' ? '#10b981' : type === 'warning' ? '#f59e0b' : '#3b82f6'};
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-weight: 500;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+    `;
+    
+    document.body.appendChild(messageDiv);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+        messageDiv.style.animation = 'slideOut 0.3s ease-in';
+        setTimeout(() => {
+            if (messageDiv.parentNode) {
+                messageDiv.parentNode.removeChild(messageDiv);
+            }
+        }, 300);
+    }, 3000);
+}
+
+// Add CSS animations for messages
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+
+// Optional: Add button to clear all data (for testing or if needed)
+// Uncomment the next lines if you want a "Clear All Data" button
+/*
+document.addEventListener('DOMContentLoaded', function() {
+    const resetSection = document.querySelector('.reset-section');
+    const clearAllBtn = document.createElement('button');
+    clearAllBtn.className = 'btn btn--danger';
+    clearAllBtn.textContent = 'Apagar Todos os Dados';
+    clearAllBtn.style.marginLeft = '10px';
+    clearAllBtn.onclick = clearAllData;
+    resetSection.appendChild(clearAllBtn);
+});
+*/
